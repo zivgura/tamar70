@@ -1,10 +1,13 @@
 import { STORY_VIEW } from './visibility.js'
 
-const EXCERPT_MAX = 140
+// A teaser gives only a taste: a few words of the story's first sentence.
+const EXCERPT_WORDS = 7
+// A guard for text with no spaces or very long words.
+const EXCERPT_MAX = 60
 
 /**
- * The teaser shown in collecting mode: the first sentence (or line), capped in length.
- * Admins can edit it afterwards if it gives away too much.
+ * The teaser shown in collecting mode: the first sentence (or line), cut after a few words.
+ * Admins can edit it afterwards if it still gives away too much.
  */
 export function makeExcerpt(content) {
   const text = String(content ?? '')
@@ -13,10 +16,15 @@ export function makeExcerpt(content) {
   if (!text) return ''
   const match = text.match(/^.+?[.!?…](?=\s|$)/)
   const sentence = match ? match[0] : text
-  if (sentence.length <= EXCERPT_MAX) return sentence
-  const cut = sentence.slice(0, EXCERPT_MAX)
-  const lastSpace = cut.lastIndexOf(' ')
-  return `${(lastSpace > EXCERPT_MAX / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
+  const words = sentence.split(' ')
+  let cut = words.slice(0, EXCERPT_WORDS).join(' ')
+  if (words.length <= EXCERPT_WORDS && sentence.length <= EXCERPT_MAX) return sentence
+  if (cut.length > EXCERPT_MAX) {
+    cut = cut.slice(0, EXCERPT_MAX)
+    const lastSpace = cut.lastIndexOf(' ')
+    if (lastSpace > EXCERPT_MAX / 2) cut = cut.slice(0, lastSpace)
+  }
+  return `${cut.replace(/[\s.,;:!?…]+$/, '')}…`
 }
 
 const TEASER_FIELDS = [

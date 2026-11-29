@@ -96,6 +96,33 @@ describe('migration', () => {
     expect(ctx.schemaVersion.get()).toBe(SCHEMA_VERSION)
   })
 
+  it('upgrades a version 11 Sheet to shorter teasers, leaving hand-edited ones alone', () => {
+    const text = 'זה היה בקיץ של שנת אלף תשע מאות שבעים וחמש כשיצאנו לטיול. ואז הכול השתנה.'
+    const oldTeaser = 'זה היה בקיץ של שנת אלף תשע מאות שבעים וחמש כשיצאנו לטיול.'
+    const v11 = createMemoryContext()
+    v11.db.ensureTable(
+      'Stories',
+      TABLES.Stories.map((c) => c.name),
+    )
+    v11.db.insert('Stories', { id: 'st_old', content: text, excerpt: oldTeaser, status: 'active' })
+    v11.db.insert('Stories', {
+      id: 'st_hand',
+      content: text,
+      excerpt: 'טיזר שנכתב ביד',
+      status: 'active',
+    })
+    v11.db.insert('Stories', { id: 'st_none', content: text, excerpt: '', status: 'active' })
+    v11.schemaVersion.set(11)
+    ctx = v11
+    ok('site.get')
+
+    const excerpts = Object.fromEntries(ctx.db.all('Stories').map((s) => [s.id, s.excerpt]))
+    expect(excerpts.st_old).toBe('זה היה בקיץ של שנת אלף תשע…')
+    expect(excerpts.st_none).toBe('זה היה בקיץ של שנת אלף תשע…')
+    expect(excerpts.st_hand).toBe('טיזר שנכתב ביד')
+    expect(ctx.schemaVersion.get()).toBe(SCHEMA_VERSION)
+  })
+
   it('upgrades a version 2 Sheet to say "סיפור", leaving edited texts alone', () => {
     const v2 = createMemoryContext()
     v2.db.ensureTable(
