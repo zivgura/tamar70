@@ -1,6 +1,7 @@
 import { apiRequestSchema, ERROR_CODES } from '@tamar70/shared'
 import { ZodError } from 'zod'
 import { handlers } from './actions.js'
+import { isBlocked } from './blocklist.js'
 import { ApiError } from './errors.js'
 import { migrate } from './migrate.js'
 
@@ -29,6 +30,9 @@ export function handleRequest(body, ctx) {
 
   try {
     migrate(ctx)
+    if (isBlocked(ctx, request.action, request.device)) {
+      return fail(ERROR_CODES.BLOCKED, 'Not available')
+    }
     return { ok: true, data: handler(ctx, request.payload) }
   } catch (err) {
     if (err instanceof ApiError) return fail(err.code, err.message)

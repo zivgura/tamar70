@@ -69,6 +69,7 @@ export const ERROR_CODES = Object.freeze({
   UPLOAD_FAILED: 'upload_failed',
   AI_NOT_CONFIGURED: 'ai_not_configured', // no Claude API key in the Script Properties
   JOB_RUNNING: 'job_running', // the escape room already has a job queued or running
+  BLOCKED: 'blocked', // this device is on the BlockedDevices list
   BUSY: 'busy',
   INTERNAL: 'internal',
 })

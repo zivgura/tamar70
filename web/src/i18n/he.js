@@ -86,6 +86,7 @@ export const he = {
   'error.pageNotFound': 'הדף הזה לא נמצא.',
   'error.pageBroken': 'משהו השתבש בדף הזה. כבר קיבלנו על זה הודעה.',
   'error.reload': 'טעינה מחדש',
+  'blocked.message': 'הדף הזה אינו זמין.',
   'error.generic': 'משהו השתבש. נסו שוב.',
   'error.submissions_closed': 'ההוספה סגורה כרגע.',
   'error.too_many_photos': 'אפשר לצרף עד 20 תמונות לכל סיפור.',

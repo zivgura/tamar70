@@ -1,7 +1,10 @@
+import { useSyncExternalStore } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { isBlockedDevice, onBlockedChange } from '../api/client.js'
 import { LANGS, useLang } from '../i18n/i18n.js'
 import { Button } from './Button.jsx'
 import styles from './Layout.module.css'
+import statusStyles from './Status.module.css'
 
 const OPTIONS = [
   { lang: LANGS.HE, short: 'עב', name: 'עברית' },
@@ -34,6 +37,15 @@ function LanguageToggle() {
 export function Layout() {
   const { pathname } = useLocation()
   const { t } = useLang()
+  // A device on the block list sees only a plain notice, nothing of the site.
+  const blocked = useSyncExternalStore(onBlockedChange, isBlockedDevice)
+  if (blocked) {
+    return (
+      <div className={statusStyles.message} role="alert">
+        <p>{t('blocked.message')}</p>
+      </div>
+    )
+  }
   return (
     <div className={styles.shell}>
       <header className={styles.header}>

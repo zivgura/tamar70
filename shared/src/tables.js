@@ -2,7 +2,7 @@
 // column names. Bump SCHEMA_VERSION whenever a tab or column is added: the server notices on its
 // next request and adds what's missing (it never deletes or reorders anything).
 
-export const SCHEMA_VERSION = 10
+export const SCHEMA_VERSION = 11
 
 // Column types, used to convert between Sheet cells (always stored as text) and JS values.
 export const T = Object.freeze({
@@ -156,6 +156,9 @@ export const TABLES = Object.freeze({
     col('count', T.NUMBER),
     col('last_seen'),
   ],
+  // Devices that must not use the site (see apps-script/src/core/blocklist.js). Filled in by
+  // hand: one device id per row, from the Visits tab.
+  BlockedDevices: [col('device'), col('note'), col('added_at')],
   Visits: [
     col('date'),
     col('device'),
