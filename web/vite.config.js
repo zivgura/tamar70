@@ -24,7 +24,7 @@ function earlyBootstrap() {
     name: 'early-bootstrap',
     transformIndexHtml(html) {
       if (!apiUrl) return html
-      const script = `<script>window.__tamar70Boot=fetch(${JSON.stringify(apiUrl)},{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'{"action":"site.bootstrap","payload":{}}',redirect:'follow'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})</script>`
+      const script = `<script>window.__tamar70Boot=fetch(${JSON.stringify(apiUrl)},{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'site.bootstrap',payload:{},device:(function(){try{return JSON.parse(localStorage.getItem('tamar70.device'))||undefined}catch(e){}})()}),redirect:'follow'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})</script>`
       return html.replace('</head>', `    ${script}\n  </head>`)
     },
   }

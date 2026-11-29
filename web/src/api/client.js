@@ -1,8 +1,25 @@
 // The only place the site talks to the backend. If the backend ever moves (Plan B: Cloudflare
 // Workers), only this file changes.
 import { ACTIONS, ERROR_CODES, RETRYABLE_ERROR_CODES } from '@tamar70/shared'
+import { readStored, removeStored } from '../lib/storage.js'
 
 export const API_URL = import.meta.env.VITE_API_URL
+
+// Set when the server says this device is on the block list: the page then shows a neutral
+// "not available" screen in place of the site (see components/Layout.jsx).
+let blocked = false
+const blockedListeners = new Set()
+export const isBlockedDevice = () => blocked
+export function onBlockedChange(listener) {
+  blockedListeners.add(listener)
+  return () => blockedListeners.delete(listener)
+}
+function markBlocked() {
+  if (blocked) return
+  blocked = true
+  removeStored('bootstrap') // the saved copy of the site must not show again
+  for (const listener of blockedListeners) listener()
+}
 
 export class ApiError extends Error {
   constructor(code, message, details) {
@@ -48,7 +65,8 @@ async function once(action, payload, { url, fetchImpl, signal }) {
       method: 'POST',
       // text/plain keeps this a "simple" request: no CORS preflight, which Apps Script can't answer.
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, payload }),
+      // The device id is only read, never made here: a first visit has none yet.
+      body: JSON.stringify({ action, payload, device: readStored('device') ?? undefined }),
       redirect: 'follow',
       signal,
     })
@@ -75,6 +93,7 @@ async function once(action, payload, { url, fetchImpl, signal }) {
     return body.data
   }
   const { code = ERROR_CODES.INTERNAL, message, details } = body?.error ?? {}
+  if (code === ERROR_CODES.BLOCKED) markBlocked()
   throw new ApiError(code, message, details)
 }
 

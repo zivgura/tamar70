@@ -392,3 +392,35 @@ describe('site.get', () => {
     expect(JSON.stringify(ok('site.get'))).not.toContain('family_code')
   })
 })
+
+describe('the block list', () => {
+  const DEVICE = 'aabbccddeeff00112233'
+  const send = (action, payload = {}, device = DEVICE) =>
+    handleRequest(JSON.stringify({ action, payload, device }), ctx)
+
+  it('turns away a blocked device, whatever it asks for', () => {
+    ctx.db.insert('BlockedDevices', { device: DEVICE, note: 'test', added_at: ctx.now() })
+    expect(send('site.bootstrap').error.code).toBe('blocked')
+    expect(send('stories.list').error.code).toBe('blocked')
+  })
+
+  it('lets other devices, and calls without a device, through', () => {
+    ctx.db.insert('BlockedDevices', { device: DEVICE, note: '', added_at: ctx.now() })
+    expect(send('site.bootstrap', {}, 'ffffffffffffffffffff').ok).toBe(true)
+    expect(handleRequest(JSON.stringify({ action: 'site.bootstrap' }), ctx).ok).toBe(true)
+  })
+
+  it('never blocks admin or reporting calls, so the owner cannot lock herself out', () => {
+    ctx.db.insert('BlockedDevices', { device: DEVICE, note: '', added_at: ctx.now() })
+    expect(send('admin.me').error?.code).not.toBe('blocked')
+    expect(
+      send('client.visit', { device: DEVICE, path: '/', first_visit: false }).error?.code,
+    ).not.toBe('blocked')
+  })
+
+  it('ignores stray spaces and blank rows in the tab', () => {
+    ctx.db.insert('BlockedDevices', { device: '', note: '', added_at: '' })
+    ctx.db.insert('BlockedDevices', { device: ` ${DEVICE} `, note: '', added_at: '' })
+    expect(send('site.bootstrap').error.code).toBe('blocked')
+  })
+})

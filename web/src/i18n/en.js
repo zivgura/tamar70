@@ -87,6 +87,7 @@ export const en = {
   'error.pageNotFound': "This page doesn't exist.",
   'error.pageBroken': "Something went wrong on this page. We've been told about it.",
   'error.reload': 'Reload',
+  'blocked.message': 'This page is not available.',
   'error.generic': 'Something went wrong. Please try again.',
   'error.submissions_closed': 'Adding stories is closed right now.',
   'error.too_many_photos': 'You can attach up to 20 photos to a story.',

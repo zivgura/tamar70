@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { api, apiCall, ApiError, newEditToken } from './client.js'
+import { writeStored } from '../lib/storage.js'
+import { api, apiCall, ApiError, isBlockedDevice, newEditToken } from './client.js'
 
 const URL = 'https://script.example/exec'
 const reply = (body, status = 200) =>
@@ -15,6 +16,18 @@ describe('apiCall', () => {
     expect(init.method).toBe('POST')
     expect(init.headers['Content-Type']).toMatch(/^text\/plain/)
     expect(JSON.parse(init.body)).toEqual({ action: 'site.get', payload: {} })
+  })
+
+  it('sends this device id once it has one, and marks the device blocked when told so', async () => {
+    writeStored('device', 'aabbccddeeff00112233')
+    const fetchImpl = vi.fn(() =>
+      reply({ ok: false, error: { code: 'blocked', message: 'Not available' } }),
+    )
+    const err = await apiCall('site.bootstrap', {}, opts(fetchImpl)).catch((e) => e)
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).device).toBe('aabbccddeeff00112233')
+    expect(err.code).toBe('blocked')
+    expect(fetchImpl).toHaveBeenCalledTimes(1) // not retried
+    expect(isBlockedDevice()).toBe(true)
   })
 
   it('turns an error envelope into an ApiError without retrying', async () => {

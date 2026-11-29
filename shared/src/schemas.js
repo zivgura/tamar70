@@ -23,6 +23,12 @@ const editToken = string().regex(/^[A-Za-z0-9_-]{32,128}$/)
 export const apiRequestSchema = object({
   action: string().min(1).max(50),
   payload: record(string(), unknown()).optional().default({}),
+  // The id of the visitor's device (see web/src/lib/telemetry.js); lets the server turn away
+  // devices on the BlockedDevices list. Absent on a device's very first call.
+  device: string()
+    .regex(/^[A-Za-z0-9_-]{8,64}$/)
+    .optional()
+    .catch(undefined),
 })
 
 // What a contributor writes, the same for a new story and an edit.
