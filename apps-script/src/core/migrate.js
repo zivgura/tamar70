@@ -1,5 +1,6 @@
 import {
   CATEGORY_TONES,
+  makeExcerpt,
   DEFAULT_TONE,
   MERGED_CATEGORIES,
   SCHEMA_VERSION,
@@ -90,7 +91,33 @@ function upgradeTo9(db) {
   }
 }
 
+// Version 12: shorter teasers (a few words instead of a whole sentence). Every story's
+// teaser is made again from its text, except ones an admin edited by hand: those differ from
+// what the old rule would have made, so they are left alone.
+const OLD_EXCERPT_MAX = 140
+function oldExcerpt(content) {
+  const text = String(content ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return ''
+  const match = text.match(/^.+?[.!?…](?=\s|$)/)
+  const sentence = match ? match[0] : text
+  if (sentence.length <= OLD_EXCERPT_MAX) return sentence
+  const cut = sentence.slice(0, OLD_EXCERPT_MAX)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > OLD_EXCERPT_MAX / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
+}
+
+function upgradeTo12(db) {
+  for (const story of db.all('Stories')) {
+    if (story.excerpt && story.excerpt !== oldExcerpt(story.content)) continue
+    const excerpt = makeExcerpt(story.content)
+    if (excerpt !== story.excerpt) db.update('Stories', 'id', story.id, { excerpt })
+  }
+}
+
 const UPGRADES = {
+  12: upgradeTo12,
   2(db) {
     for (const category of db.all('Categories')) {
       const color = String(category.color || '').trim()

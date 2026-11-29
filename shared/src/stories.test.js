@@ -11,11 +11,20 @@ describe('makeExcerpt', () => {
     expect(makeExcerpt('  שורה ראשונה\n\nשורה שנייה')).toBe('שורה ראשונה שורה שנייה')
   })
 
-  it('cuts a long sentence at a word boundary', () => {
-    const excerpt = makeExcerpt('מילה '.repeat(60))
-    expect(excerpt.length).toBeLessThanOrEqual(141)
+  it('cuts a long sentence after a few words', () => {
+    expect(makeExcerpt('זה היה בקיץ של שנת אלף תשע מאות שבעים וחמש כשיצאנו לטיול.')).toBe(
+      'זה היה בקיץ של שנת אלף תשע…',
+    )
+  })
+
+  it('keeps a short first sentence whole', () => {
+    expect(makeExcerpt('סיפור קצר מאוד, ממש.')).toBe('סיפור קצר מאוד, ממש.')
+  })
+
+  it('never goes past the length guard, even for one huge word', () => {
+    const excerpt = makeExcerpt('א'.repeat(300))
+    expect(excerpt.length).toBeLessThanOrEqual(61)
     expect(excerpt.endsWith('…')).toBe(true)
-    expect(excerpt).not.toMatch(/מיל…$/)
   })
 
   it('returns empty for no content', () => {
