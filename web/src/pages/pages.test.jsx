@@ -66,6 +66,16 @@ describe('Home', () => {
     expect(within(feed).getByText('ענת, חברה מהצבא · טיולים בארץ ובעולם')).toBeInTheDocument()
   })
 
+  it('leaves the countdown out when an admin hid it', async () => {
+    api.bootstrap.mockResolvedValue(
+      bootstrap({ site: { ...bootstrap().site, show_countdown: false } }),
+    )
+    renderAt('/')
+    expect(await screen.findByText(/כבר נאספו/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('הזמן שנשאר עד יום ההולדת')).not.toBeInTheDocument()
+    expect(screen.getByText(/ייחשפו ב-7 בפברואר/)).toBeInTheDocument()
+  })
+
   it('invites the first memory when there are none', async () => {
     api.bootstrap.mockResolvedValue(
       bootstrap({ stories: [], site: { ...bootstrap().site, stats: { stories: 0 } } }),

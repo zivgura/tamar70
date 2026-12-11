@@ -102,6 +102,7 @@ describe('admin settings', () => {
   it('shows and changes how often emails go out, and sends a test email', () => {
     expect(ok('admin.settings', { id_token: ADMIN })).toEqual({
       site_status: 'collecting',
+      show_countdown: true,
       sharing: { shared: 0, total: 0, to_close: 0 },
       notify_mode: 'each',
       recipients: ['owner@example.test'],
@@ -117,6 +118,26 @@ describe('admin settings', () => {
     expect(ok('admin.testEmail', { id_token: ADMIN }).sent).toBe(true)
     expect(ctx.mail.sent).toHaveLength(1)
     expect(call('admin.testEmail', { id_token: OUTSIDER }).error.code).toBe('not_admin')
+  })
+
+  it('hides and shows the home page countdown, at once', () => {
+    expect(ok('site.bootstrap').site.show_countdown).toBe(true)
+    const hidden = ok('admin.settingsUpdate', { id_token: ADMIN, show_countdown: false })
+    expect(hidden).toMatchObject({ show_countdown: false, notify_mode: 'each' })
+    expect(ok('site.bootstrap').site.show_countdown).toBe(false)
+    expect(ok('site.get').show_countdown).toBe(false)
+    ok('admin.settingsUpdate', { id_token: ADMIN, show_countdown: true })
+    expect(ok('site.bootstrap').site.show_countdown).toBe(true)
+    expect(call('admin.settingsUpdate', { id_token: ADMIN }).error.code).toBe('validation')
+    expect(
+      call('admin.settingsUpdate', { id_token: OUTSIDER, show_countdown: false }).error.code,
+    ).toBe('not_admin')
+  })
+
+  it('keeps the countdown on when the Sheet has no row for it', () => {
+    const tab = ctx.db.tabs.get('Settings')
+    tab.rows = tab.rows.filter((r) => r[0] !== 'show_countdown')
+    expect(ok('site.bootstrap').site.show_countdown).toBe(true)
   })
 })
 

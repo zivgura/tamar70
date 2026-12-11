@@ -19,6 +19,12 @@ const isTrue = (v) =>
     .trim()
     .toUpperCase() === 'TRUE'
 
+/** On unless the Sheet says FALSE, so an empty or missing row keeps it on. */
+export const isOn = (v) =>
+  String(v ?? '')
+    .trim()
+    .toUpperCase() !== 'FALSE'
+
 /** Typed view of the settings the API cares about. */
 export function siteConfig(settings) {
   const status = settings[SETTING_KEYS.SITE_STATUS]
@@ -28,5 +34,6 @@ export function siteConfig(settings) {
     submissions_open: isTrue(settings[SETTING_KEYS.SUBMISSIONS_OPEN]),
     comments_open: isTrue(settings[SETTING_KEYS.COMMENTS_OPEN]),
     reveal_message: settings[SETTING_KEYS.REVEAL_MESSAGE] || '',
+    show_countdown: isOn(settings[SETTING_KEYS.SHOW_COUNTDOWN]),
   }
 }

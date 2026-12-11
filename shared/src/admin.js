@@ -1,4 +1,4 @@
-import { array, enum as oneOf, number, object, string } from 'zod'
+import { array, boolean, enum as oneOf, number, object, string } from 'zod'
 import { currentCategoryId, LIMITS, SITE_STATUS, VISIBILITY } from './constants.js'
 import { GAME_MODELS, JOB_KIND } from './game.js'
 import { NOTIFY_MODE } from './tables.js'
@@ -43,7 +43,10 @@ export const adminStoryUpdateSchema = object({
 })
 export const adminSettingsSchema = object({
   id_token: idToken,
-  notify_mode: oneOf(Object.values(NOTIFY_MODE)),
+  notify_mode: oneOf(Object.values(NOTIFY_MODE)).optional(),
+  show_countdown: boolean().optional(),
+}).refine((s) => s.notify_mode !== undefined || s.show_countdown !== undefined, {
+  message: 'Nothing to change',
 })
 export const adminSiteStatusSchema = object({
   id_token: idToken,

@@ -90,6 +90,7 @@ function answer(action, payload) {
     case 'admin.settings':
       return {
         site_status: 'collecting',
+        show_countdown: true,
         sharing: { shared: 0, total: 0, to_close: 0 },
         notify_mode: 'each',
         recipients: ['owner@example.test'],
@@ -102,7 +103,8 @@ function answer(action, payload) {
       return {
         site_status: 'collecting',
         sharing: { shared: 0, total: 0, to_close: 0 },
-        notify_mode: payload.notify_mode,
+        show_countdown: payload.show_countdown ?? true,
+        notify_mode: payload.notify_mode ?? 'each',
         recipients: ['owner@example.test'],
       }
     case 'admin.testEmail':
@@ -471,6 +473,19 @@ describe('admin pages', () => {
     expect(await screen.findByLabelText(/סיכום יומי/)).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'שליחת מייל בדיקה' }))
     expect(await screen.findByText(/נשלח אל/)).toHaveTextContent('owner@example.test')
+  })
+
+  it('hides the home page countdown', async () => {
+    window.sessionStorage.setItem('tamar70.adminToken', TOKEN)
+    renderAt('/admin/settings')
+    const toggle = await screen.findByRole('switch', { name: /הצגת הספירה לאחור/ })
+    expect(toggle).toBeChecked()
+    await user.click(toggle)
+    expect(apiCall).toHaveBeenCalledWith('admin.settingsUpdate', {
+      show_countdown: false,
+      id_token: TOKEN,
+    })
+    expect(await screen.findByRole('switch', { name: /הצגת הספירה לאחור/ })).not.toBeChecked()
   })
 
   it('backs up now and shows when', async () => {

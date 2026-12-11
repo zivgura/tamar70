@@ -102,6 +102,7 @@ export const DEFAULT_SETTINGS = {
   [SETTING_KEYS.DIGEST_SENT_ON]: '',
   [SETTING_KEYS.HOUSEKEEPING_RAN_AT]: '',
   [SETTING_KEYS.BACKED_UP_AT]: '',
+  [SETTING_KEYS.SHOW_COUNTDOWN]: 'TRUE',
 }
 
 // No email addresses live in the code. The account that owns the script becomes the first

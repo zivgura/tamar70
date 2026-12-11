@@ -300,8 +300,10 @@ function adminStats(ctx, payload) {
 
 function settingsView(ctx) {
   const settings = readSettings(ctx.db)
+  const config = siteConfig(settings)
   return {
-    site_status: siteConfig(settings).site_status,
+    site_status: config.site_status,
+    show_countdown: config.show_countdown,
     sharing: sharingProgress(ctx),
     notify_mode: settings[SETTING_KEYS.NOTIFY_MODE] || NOTIFY_MODE.EACH,
     recipients: recipients(ctx),
@@ -318,12 +320,22 @@ function getSettings(ctx, payload) {
 }
 
 function updateSettings(ctx, payload) {
-  const { id_token, notify_mode } = adminSettingsSchema.parse(payload)
+  const { id_token, notify_mode, show_countdown } = adminSettingsSchema.parse(payload)
   const admin = requireAdmin(ctx, id_token)
   ctx.lock.run(() => {
-    writeSetting(ctx.db, SETTING_KEYS.NOTIFY_MODE, notify_mode)
-    audit(ctx, admin, 'settings.notify_mode', SETTING_KEYS.NOTIFY_MODE, { notify_mode })
+    if (notify_mode !== undefined) {
+      writeSetting(ctx.db, SETTING_KEYS.NOTIFY_MODE, notify_mode)
+      audit(ctx, admin, 'settings.notify_mode', SETTING_KEYS.NOTIFY_MODE, { notify_mode })
+    }
+    if (show_countdown !== undefined) {
+      writeSetting(ctx.db, SETTING_KEYS.SHOW_COUNTDOWN, show_countdown ? 'TRUE' : 'FALSE')
+      audit(ctx, admin, 'settings.show_countdown', SETTING_KEYS.SHOW_COUNTDOWN, {
+        show_countdown,
+      })
+    }
   })
+  // The home page reads the countdown setting from the cached bootstrap.
+  if (show_countdown !== undefined) invalidatePublicCache(ctx)
   return settingsView(ctx)
 }
 
