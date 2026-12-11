@@ -2,7 +2,7 @@
 // column names. Bump SCHEMA_VERSION whenever a tab or column is added: the server notices on its
 // next request and adds what's missing (it never deletes or reorders anything).
 
-export const SCHEMA_VERSION = 12
+export const SCHEMA_VERSION = 13
 
 // Column types, used to convert between Sheet cells (always stored as text) and JS values.
 export const T = Object.freeze({
@@ -183,6 +183,9 @@ export const SETTING_KEYS = Object.freeze({
   DIGEST_SENT_ON: 'digest_sent_on',
   HOUSEKEEPING_RAN_AT: 'housekeeping_ran_at',
   BACKED_UP_AT: 'backed_up_at',
+  // Whether the home page shows the countdown to the birthday. Anything but FALSE shows it.
+  // Changed from the admin settings page.
+  SHOW_COUNTDOWN: 'show_countdown',
 })
 
 export const NOTIFY_MODE = Object.freeze({

@@ -119,7 +119,10 @@ export default function Home() {
             </p>
             {site ? (
               <>
-                <Countdown target={birthdayStart(site.birthday_date)} />
+                {/* Admins can hide it from the settings page; older API responses lack the field. */}
+                {site.show_countdown !== false && (
+                  <Countdown target={birthdayStart(site.birthday_date)} />
+                )}
                 <Counter stats={site.stats} />
               </>
             ) : (

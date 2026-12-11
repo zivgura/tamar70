@@ -41,6 +41,7 @@ export const bootstrap = (overrides = {}) => ({
     submissions_open: true,
     comments_open: false,
     reveal_message: '',
+    show_countdown: true,
     stats: { stories: 2, contributors: 2, photos: 3 },
   },
   categories,

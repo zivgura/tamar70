@@ -83,6 +83,7 @@ function siteInfo(config, shown) {
     submissions_open: config.submissions_open,
     comments_open: config.comments_open,
     reveal_message: config.site_status === 'published' ? config.reveal_message : '',
+    show_countdown: config.show_countdown,
     stats: {
       stories: shown.length,
       contributors: contributors.size,

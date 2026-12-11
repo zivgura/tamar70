@@ -98,6 +98,58 @@ function RevealSection({ settings, onChange }) {
   )
 }
 
+/** Whether the home page shows the countdown to the birthday. */
+function CountdownSection({ settings, onChange }) {
+  const { call } = useAdmin()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  // Older API responses have no field: the countdown was always shown then.
+  const shown = settings.show_countdown !== false
+
+  async function toggle(next) {
+    setSaving(true)
+    setError(null)
+    try {
+      onChange(await call(ACTIONS.ADMIN_SETTINGS_UPDATE, { show_countdown: next }))
+    } catch (err) {
+      setError(err)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>ספירה לאחור</h2>
+      <div className={styles.option}>
+        <input
+          id="show-countdown"
+          type="checkbox"
+          role="switch"
+          checked={shown}
+          disabled={saving}
+          onChange={(e) => toggle(e.target.checked)}
+          className={styles.radio}
+        />
+        <label htmlFor="show-countdown" className={styles.optionText}>
+          <span className={styles.optionLabel}>הצגת הספירה לאחור בדף הבית</span>
+          <span className={styles.rowMeta}>
+            הימים, השעות והדקות עד יום ההולדת, מתחת לכותרת. אחרי הפרסום היא לא מוצגת בכל מקרה.
+          </span>
+        </label>
+      </div>
+      <div className={styles.statusSlot} aria-live="polite">
+        {saving && <Spinner label="שומרים" size="small" />}
+        {error && (
+          <span className={styles.error} role="alert">
+            {errorMessage(error)}
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}
+
 const stamp = () => new Date().toLocaleDateString('en-CA')
 
 /** Backups of the Sheet in Drive, and downloads of every story. */
@@ -187,7 +239,7 @@ function BackupSection({ backup, onBackedUp }) {
   )
 }
 
-/** /admin/settings: the reveal, how admins hear about new stories, and backups. */
+/** /admin/settings: the reveal, the countdown, how admins hear about new stories, and backups. */
 export default function AdminSettings() {
   const { call } = useAdmin()
   const queryClient = useQueryClient()
@@ -235,6 +287,14 @@ export default function AdminSettings() {
         onChange={(next) => {
           queryClient.setQueriesData({ queryKey: ['admin', 'settings'] }, next)
           queryClient.invalidateQueries({ queryKey: ['admin', 'stories'] })
+          queryClient.invalidateQueries({ queryKey: ['bootstrap'] })
+        }}
+      />
+
+      <CountdownSection
+        settings={data}
+        onChange={(next) => {
+          queryClient.setQueriesData({ queryKey: ['admin', 'settings'] }, next)
           queryClient.invalidateQueries({ queryKey: ['bootstrap'] })
         }}
       />
