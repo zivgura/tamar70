@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { isBlockedDevice, onBlockedChange } from '../api/client.js'
 import { LANGS, useLang } from '../i18n/i18n.js'
 import { Button } from './Button.jsx'
+import { RefreshButton } from './RefreshButton.jsx'
 import styles from './Layout.module.css'
 import statusStyles from './Status.module.css'
 
@@ -33,7 +34,10 @@ function LanguageToggle() {
   )
 }
 
-/** The page frame: site name, the language switch, and "Add a story" except in the add flow. */
+/**
+ * The page frame: site name, a reload button in the installed app, the language switch, and
+ * "Add a story" except in the add flow.
+ */
 export function Layout() {
   const { pathname } = useLocation()
   const { t } = useLang()
@@ -53,6 +57,7 @@ export function Layout() {
           {t('site.name')}
         </Link>
         <div className={styles.tools}>
+          <RefreshButton />
           <LanguageToggle />
           {!pathname.startsWith('/add') && (
             <Button as={Link} to="/add" variant="secondary" size="small">

@@ -1,0 +1,43 @@
+/* Reload button, only rendered in the installed app (see RefreshButton.jsx). */
+.button {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.button:hover {
+  color: var(--color-accent);
+}
+
+.button:active {
+  background: var(--color-surface-sunken);
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+.button[data-refreshing] svg {
+  animation: spin var(--duration-spin) linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button[data-refreshing] svg {
+    animation-duration: calc(var(--duration-spin) * 3);
+  }
+}

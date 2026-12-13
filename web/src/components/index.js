@@ -7,6 +7,7 @@ export { Countdown } from './Countdown.jsx'
 export { Layout } from './Layout.jsx'
 export { Polaroid } from './Polaroid.jsx'
 export { ProgressBar } from './ProgressBar.jsx'
+export { RefreshButton } from './RefreshButton.jsx'
 export { Spinner } from './Spinner.jsx'
 export {
   CardsSkeleton,

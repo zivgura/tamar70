@@ -390,6 +390,27 @@ describe('admin pages', () => {
     expect(screen.getByText(/3 פעמים/)).toBeInTheDocument()
   })
 
+  it('shows the refresh button in the installed admin app, before and after sign-in', async () => {
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    renderAt('/admin')
+    expect(await screen.findByRole('button', { name: 'רענון' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'כניסה עם Google' }))
+    expect(await screen.findByRole('heading', { name: 'הסיפורים' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'רענון' })).toBeInTheDocument()
+    delete window.matchMedia
+  })
+
+  it('has no refresh button in a browser tab', async () => {
+    window.sessionStorage.setItem('tamar70.adminToken', TOKEN)
+    renderAt('/admin')
+    expect(await screen.findByRole('heading', { name: 'הסיפורים' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'רענון' })).not.toBeInTheDocument()
+  })
+
   it('stays in Hebrew when the public site is in English', async () => {
     window.localStorage.setItem('tamar70.lang', 'en')
     window.sessionStorage.setItem('tamar70.adminToken', TOKEN)

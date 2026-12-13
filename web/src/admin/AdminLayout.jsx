@@ -5,7 +5,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { apiCall } from '../api/client.js'
 import { LANGS } from '../i18n/i18n.js'
 import { LanguageProvider } from '../i18n/language.jsx'
-import { Button, ErrorMessage, Message } from '../components'
+import { Button, ErrorMessage, Message, RefreshButton } from '../components'
 import styles from './Admin.module.css'
 import { AdminContext } from './adminContext.js'
 import { useAdminPrefetch } from './adminQueries.js'
@@ -184,6 +184,7 @@ function AdminShell() {
             ניהול · תמר בת 70
           </Link>
           <nav className={styles.headerLinks} aria-label="קישורים">
+            <RefreshButton />
             <Link to="/">לאתר</Link>
             {token && (
               <button type="button" className={styles.linkButton} onClick={() => signOut()}>
