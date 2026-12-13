@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -74,6 +74,31 @@ describe('Home', () => {
     expect(await screen.findByText(/כבר נאספו/)).toBeInTheDocument()
     expect(screen.queryByLabelText('הזמן שנשאר עד יום ההולדת')).not.toBeInTheDocument()
     expect(screen.getByText(/ייחשפו ב-7 בפברואר/)).toBeInTheDocument()
+  })
+
+  it('shows the countdown placeholder only where the countdown last showed', () => {
+    api.bootstrap.mockReturnValue(new Promise(() => {})) // still loading
+    const heroStatuses = () =>
+      within(screen.getByRole('heading', { level: 1 }).closest('section')).queryAllByRole('status')
+        .length
+
+    window.localStorage.setItem('tamar70.showCountdown', 'true')
+    renderAt('/')
+    const withCountdown = heroStatuses()
+    cleanup()
+
+    window.localStorage.setItem('tamar70.showCountdown', 'false')
+    renderAt('/')
+    expect(heroStatuses()).toBe(withCountdown - 1)
+  })
+
+  it('remembers on the device whether the countdown shows', async () => {
+    api.bootstrap.mockResolvedValue(
+      bootstrap({ site: { ...bootstrap().site, show_countdown: false } }),
+    )
+    renderAt('/')
+    expect(await screen.findByText(/כבר נאספו/)).toBeInTheDocument()
+    expect(window.localStorage.getItem('tamar70.showCountdown')).toBe('false')
   })
 
   it('invites the first memory when there are none', async () => {
