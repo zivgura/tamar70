@@ -83,7 +83,9 @@ describe('media.start', () => {
   })
 
   it(`caps a memory at ${MAX_PHOTOS_PER_STORY} photos`, () => {
-    for (let i = 0; i < MAX_PHOTOS_PER_STORY; i++) ok('media.start', startPayload())
+    for (let i = 0; i < MAX_PHOTOS_PER_STORY; i++) {
+      ok('media.start', startPayload({ filename: `IMG_${i}.JPG` }))
+    }
     expect(call('media.start', startPayload()).error.code).toBe('too_many_photos')
   })
 

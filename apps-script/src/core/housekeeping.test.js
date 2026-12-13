@@ -184,8 +184,9 @@ describe('cleanup', () => {
         mime: 'image/jpeg',
         bytes,
       })
-    // a.jpg's first try was left behind, and a second try of it worked.
-    start('a.jpg', 10)
+    // a.jpg's first try was left behind, and a second try of it worked. (A retry now gives
+    // up the earlier try at once; rows from before that change are still pending.)
+    const first = start('a.jpg', 10)
     const retry = start('a.jpg', 10)
     ok('media.finish', {
       story_id: story,
@@ -193,6 +194,7 @@ describe('cleanup', () => {
       media_id: retry.media_id,
       drive_file_id: ctx.drive.browserUpload(retry.upload_url),
     })
+    ctx.db.update('Media', 'id', first.media_id, { upload_status: 'pending' })
     // b.jpg never arrived at all.
     start('b.jpg', 20)
 
