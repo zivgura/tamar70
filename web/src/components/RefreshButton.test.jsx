@@ -38,6 +38,10 @@ describe('RefreshButton', () => {
     setStandalone(true)
     render(<RefreshButton />)
     const button = screen.getByRole('button', { name: 'רענון' })
+    // Only the arrows icon: no visible text and no tooltip.
+    expect(button).toHaveTextContent('')
+    expect(button).not.toHaveAttribute('title')
+    expect(button.querySelector('svg')).toBeInTheDocument()
     await userEvent.click(button)
     expect(refreshApp).toHaveBeenCalledOnce()
     expect(button).toBeDisabled()

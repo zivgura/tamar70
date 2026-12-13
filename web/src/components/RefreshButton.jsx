@@ -6,8 +6,9 @@ import { RefreshIcon } from './icons.js'
 import styles from './RefreshButton.module.css'
 
 /**
- * A small round reload button for the installed app, which has no browser reload button.
- * In a browser tab it renders nothing.
+ * A small round reload button for the installed app, which has no browser reload button:
+ * just the arrows icon, no visible text (the label is for screen readers only). In a
+ * browser tab it renders nothing.
  */
 export function RefreshButton() {
   const { t } = useLang()
@@ -20,7 +21,6 @@ export function RefreshButton() {
       className={styles.button}
       data-refreshing={refreshing || undefined}
       aria-label={t('common.refresh')}
-      title={t('common.refresh')}
       disabled={refreshing}
       onClick={() => {
         setRefreshing(true)
