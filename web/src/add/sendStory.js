@@ -3,6 +3,7 @@
 // without sending the story again.
 import { STORY_KIND } from '@tamar70/shared'
 import { api } from '../api/client.js'
+import { reportError } from '../lib/telemetry.js'
 import { putToDrive, uploadPhoto, uploadType } from '../upload/uploadPhoto.js'
 import { splitList } from './deviceStore.js'
 
@@ -58,6 +59,31 @@ export async function inPool(items, limit, work) {
   await Promise.all(runners)
 }
 
+const sizeText = (bytes) => `${((Number(bytes) || 0) / 1024 / 1024).toFixed(1)} MB`
+
+/**
+ * An error for the admin's errors list about one file's upload: what went wrong in the
+ * message (so the same failure from many phones adds up on one row), and the file's type,
+ * size and the step it was on in the details. Null for an upload the person cancelled.
+ */
+export function uploadError(what, error, file, stage) {
+  if (error?.name === 'AbortError') return null
+  const code = error?.code ?? error?.name ?? 'error'
+  const reason = String(error?.message ?? error ?? '').slice(0, 200)
+  const report = new Error(`${what}: ${code}: ${reason}`)
+  const ext = String(file?.name ?? '').includes('.')
+    ? String(file.name).split('.').pop().toLowerCase()
+    : ''
+  report.stack = [
+    `step: ${stage ?? 'unknown'}`,
+    `file type: ${file?.type || 'none'}${ext ? ` (.${ext})` : ''}, sent as ${uploadType(file ?? {}) ?? 'not accepted'}`,
+    `size: ${sizeText(file?.size)}`,
+    '',
+    String(error?.stack ?? ''),
+  ].join('\n')
+  return report
+}
+
 // Photos going up at the same time. More doesn't help a phone's upload speed.
 export const PARALLEL_UPLOADS = 3
 
@@ -80,13 +106,25 @@ export async function uploadPhotos({
   apiImpl = api,
   origin = window.location.origin,
   parallel = PARALLEL_UPLOADS,
+  reportImpl = reportError,
 }) {
   if (photos.length === 0) return 0
   let failed = 0
-  const done = (photo) => onPhoto(photo.key, { stage: 'done', progress: 1 })
+  // The step each photo was on, for the error report.
+  const stages = new Map()
+  const update = (key, patch) => {
+    if (patch.stage) stages.set(key, patch.stage)
+    onPhoto(key, patch)
+  }
+  const report = (what, photo, error) => {
+    const err = uploadError(what, error, photo?.file, photo ? stages.get(photo.key) : 'starting')
+    if (err) reportImpl(err)
+  }
+  const done = (photo) => update(photo.key, { stage: 'done', progress: 1 })
   const fail = (photo, error) => {
     failed++
-    onPhoto(photo.key, { stage: 'error', error })
+    report('Photo upload failed', photo, error)
+    update(photo.key, { stage: 'error', error })
   }
 
   /** The careful path for one photo: a new session, retries, its own confirmation. */
@@ -97,8 +135,8 @@ export async function uploadPhotos({
         storyId,
         editToken,
         details: photoDetails(photo, index),
-        onStage: (stage) => onPhoto(photo.key, { stage }),
-        onProgress: (progress) => onPhoto(photo.key, { progress }),
+        onStage: (stage) => update(photo.key, { stage }),
+        onProgress: (progress) => update(photo.key, { progress }),
       })
       done(photo)
     } catch (error) {
@@ -106,7 +144,7 @@ export async function uploadPhotos({
     }
   }
 
-  photos.forEach((p) => onPhoto(p.key, { stage: 'starting' }))
+  photos.forEach((p) => update(p.key, { stage: 'starting' }))
   let sessions = []
   try {
     const { uploads } = await apiImpl.startUploads({
@@ -121,8 +159,9 @@ export async function uploadPhotos({
       })),
     })
     sessions = uploads
-  } catch {
+  } catch (error) {
     // Every photo takes the careful path below.
+    report('Photo uploads could not start together', null, error)
   }
 
   const uploaded = [] // { photo, index, media_id, drive_file_id }
@@ -130,13 +169,14 @@ export async function uploadPhotos({
     const session = sessions[index]
     if (!session?.upload_url) return alone(photo, index)
     try {
-      onPhoto(photo.key, { stage: 'uploading', progress: 0 })
+      update(photo.key, { stage: 'uploading', progress: 0 })
       const file = await putImpl(session.upload_url, photo.file, uploadType(photo.file), {
-        onProgress: (progress) => onPhoto(photo.key, { progress }),
+        onProgress: (progress) => update(photo.key, { progress }),
       })
-      onPhoto(photo.key, { stage: 'confirming', progress: 1 })
+      update(photo.key, { stage: 'confirming', progress: 1 })
       uploaded.push({ photo, index, media_id: session.media_id, drive_file_id: file.id })
-    } catch {
+    } catch (error) {
+      report('Photo upload retried alone', photo, error)
       await alone(photo, index)
     }
   })
@@ -166,7 +206,8 @@ export async function uploadPhotos({
           drive_file_id: item.drive_file_id,
         })
         done(item.photo)
-      } catch {
+      } catch (error) {
+        report('Photo confirmation retried alone', item.photo, error)
         await alone(item.photo, item.index)
       }
     }
@@ -176,14 +217,22 @@ export async function uploadPhotos({
 
 /**
  * Keeps the Word files a story's text came from, in Drive with its photos. Best effort: the
- * text is already in the story, so a failed upload is only logged by the browser.
+ * text is already in the story, so a failed upload only goes to the admin's errors list.
  */
-export async function uploadDocuments({ storyId, editToken, files, uploadImpl = uploadPhoto }) {
+export async function uploadDocuments({
+  storyId,
+  editToken,
+  files,
+  uploadImpl = uploadPhoto,
+  reportImpl = reportError,
+}) {
   for (const [index, file] of files.entries()) {
     try {
       await uploadImpl({ file, storyId, editToken, details: { sort_order: 900 + index } })
-    } catch {
-      // Nothing to show: the story's text doesn't depend on the file.
+    } catch (error) {
+      // Nothing to show: the story's text doesn't depend on the file. Only logged.
+      const report = uploadError('Document upload failed', error, file, 'unknown')
+      if (report) reportImpl(report)
     }
   }
 }

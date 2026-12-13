@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { EMPTY_DRAFT, splitList } from './deviceStore.js'
-import { photoDetails, storyKind, submission, uploadPhotos } from './sendStory.js'
+import {
+  photoDetails,
+  storyKind,
+  submission,
+  uploadDocuments,
+  uploadError,
+  uploadPhotos,
+} from './sendStory.js'
 
 describe('storyKind', () => {
   it('follows what was actually filled in', () => {
@@ -211,5 +218,70 @@ describe('uploadPhotos, all at once', () => {
       onPhoto: () => {},
     })
     expect(uploadImpl).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('upload error reports', () => {
+  const heic = { name: 'IMG_1.HEIC', type: '', size: 3 * 1024 * 1024 }
+
+  it('describes the failure, the file and the step', () => {
+    const err = uploadError(
+      'Photo upload failed',
+      Object.assign(new Error('Up to 20 photos per memory'), { code: 'too_many_photos' }),
+      heic,
+      'starting',
+    )
+    expect(err.message).toBe('Photo upload failed: too_many_photos: Up to 20 photos per memory')
+    expect(err.stack).toContain('step: starting')
+    expect(err.stack).toContain('file type: none (.heic), sent as image/heic')
+    expect(err.stack).toContain('size: 3.0 MB')
+  })
+
+  it('skips an upload the person cancelled', () => {
+    expect(uploadError('x', new DOMException('Upload cancelled', 'AbortError'), heic)).toBeNull()
+  })
+
+  it('reports a photo that failed, and each fallback to one at a time', async () => {
+    const reportImpl = vi.fn()
+    const failed = await uploadPhotos({
+      storyId: 'st_1',
+      editToken: 't',
+      photos: [{ key: 1, file: heic }],
+      apiImpl: {
+        startUploads: vi.fn().mockResolvedValue({
+          uploads: [{ media_id: 'md_1', upload_url: 'https://up/1' }],
+        }),
+      },
+      putImpl: vi
+        .fn()
+        .mockRejectedValue(Object.assign(new Error('Drive answered 403'), { code: 'network' })),
+      uploadImpl: vi.fn(async ({ onStage }) => {
+        onStage('starting')
+        throw Object.assign(new Error('Up to 20 photos per memory'), { code: 'too_many_photos' })
+      }),
+      origin: 'https://tamar70.web.app',
+      onPhoto: () => {},
+      reportImpl,
+    })
+    expect(failed).toBe(1)
+    const messages = reportImpl.mock.calls.map(([e]) => e.message)
+    expect(messages).toEqual([
+      'Photo upload retried alone: network: Drive answered 403',
+      'Photo upload failed: too_many_photos: Up to 20 photos per memory',
+    ])
+    expect(reportImpl.mock.calls[0][0].stack).toContain('step: uploading')
+    expect(reportImpl.mock.calls[1][0].stack).toContain('step: starting')
+  })
+
+  it('reports a Word file that failed', async () => {
+    const reportImpl = vi.fn()
+    await uploadDocuments({
+      storyId: 'st_1',
+      editToken: 't',
+      files: [{ name: 'a.docx', type: '', size: 100 }],
+      uploadImpl: vi.fn().mockRejectedValue(new Error('nope')),
+      reportImpl,
+    })
+    expect(reportImpl.mock.calls[0][0].message).toBe('Document upload failed: Error: nope')
   })
 })
