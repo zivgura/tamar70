@@ -29,6 +29,22 @@ function usedMedia(ctx, storyId) {
   )
 }
 
+/**
+ * Earlier tries of these same files (same name and size) that never finished. The browser
+ * only starts a file again after its last try failed, so those rows are given up: marking
+ * them failed keeps a few retries from filling the story's photo limit.
+ */
+function earlierTries(ctx, storyId, files) {
+  const keys = new Set(files.map((f) => `${safeFilename(f.filename)}|${Number(f.bytes)}`))
+  return mediaOf(ctx, storyId).filter(
+    (m) =>
+      m.upload_status === UPLOAD_STATUS.PENDING && keys.has(`${m.filename}|${Number(m.bytes)}`),
+  )
+}
+
+const giveUp = (ctx, rows) =>
+  rows.forEach((m) => ctx.db.update('Media', 'id', m.id, { upload_status: UPLOAD_STATUS.FAILED }))
+
 /** Throws if adding these files would pass the photo or document limit. */
 function checkRoom(used, files) {
   const docs = files.filter((f) => isDocumentMime(f.mime)).length
@@ -73,7 +89,8 @@ export function startUpload(ctx, payload) {
   const input = mediaStartSchema.parse(payload)
   requireSubmissionsOpen(ctx)
   const story = ownStory(ctx, input.story_id, input.edit_token)
-  const used = usedMedia(ctx, story.id)
+  const retried = earlierTries(ctx, story.id, [input])
+  const used = usedMedia(ctx, story.id).filter((m) => !retried.some((r) => r.id === m.id))
   checkRoom(used, [input])
 
   const mediaId = `md_${ctx.crypto.randomId(12)}`
@@ -94,6 +111,7 @@ export function startUpload(ctx, payload) {
   }
 
   ctx.lock.run(() => {
+    giveUp(ctx, retried)
     ctx.db.insert('Media', pendingRow(ctx, story, mediaId, filename, input, used.length))
   })
 
@@ -109,7 +127,8 @@ export function startUploads(ctx, payload) {
   const input = mediaStartManySchema.parse(payload)
   requireSubmissionsOpen(ctx)
   const story = ownStory(ctx, input.story_id, input.edit_token)
-  const used = usedMedia(ctx, story.id)
+  const retried = earlierTries(ctx, story.id, input.files)
+  const used = usedMedia(ctx, story.id).filter((m) => !retried.some((r) => r.id === m.id))
   checkRoom(used, input.files)
 
   const planned = input.files.map((file) => {
@@ -134,6 +153,7 @@ export function startUploads(ctx, payload) {
   }
 
   ctx.lock.run(() => {
+    giveUp(ctx, retried)
     planned.forEach(({ file, mediaId, filename }, i) => {
       if (urls[i]) {
         ctx.db.insert('Media', pendingRow(ctx, story, mediaId, filename, file, used.length + i))

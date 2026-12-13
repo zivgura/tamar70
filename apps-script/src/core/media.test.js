@@ -226,6 +226,45 @@ describe('media.startMany and media.finishMany', () => {
     expect(ctx.db.all('Media')).toHaveLength(0)
   })
 
+  it('gives up an unfinished try when the same file starts again, so retries keep room', () => {
+    const files = Array.from({ length: MAX_PHOTOS_PER_STORY }, (_, i) => file(i))
+    const { uploads } = startMany(files)
+    // The first file never arrived, and the browser starts it again on its own.
+    const again = ok('media.start', {
+      ...startPayload(),
+      filename: files[0].filename,
+      bytes: files[0].bytes,
+    })
+    const rows = ctx.db.all('Media')
+    expect(rows.find((m) => m.id === uploads[0].media_id).upload_status).toBe('failed')
+    expect(rows.find((m) => m.id === again.media_id).upload_status).toBe('pending')
+    expect(rows.filter((m) => m.upload_status === 'pending')).toHaveLength(MAX_PHOTOS_PER_STORY)
+
+    // Sending the whole set again doesn't trip the limit either.
+    startMany(files)
+    expect(ctx.db.all('Media').filter((m) => m.upload_status === 'pending')).toHaveLength(
+      MAX_PHOTOS_PER_STORY,
+    )
+  })
+
+  it('leaves finished photos and other files alone when a file starts again', () => {
+    const { uploads } = startMany([file(1), file(2)])
+    ok('media.finishMany', {
+      story_id: story,
+      edit_token: token,
+      items: [
+        {
+          media_id: uploads[0].media_id,
+          drive_file_id: ctx.drive.browserUpload(uploads[0].upload_url),
+        },
+      ],
+    })
+    startMany([file(1, { bytes: 9 })])
+    const status = (id) => ctx.db.all('Media').find((m) => m.id === id).upload_status
+    expect(status(uploads[0].media_id)).toBe('done')
+    expect(status(uploads[1].media_id)).toBe('pending')
+  })
+
   it('is only for the device that owns the story', () => {
     const res = call('media.startMany', {
       story_id: story,
