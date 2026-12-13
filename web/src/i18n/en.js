@@ -13,6 +13,7 @@ export const en = {
   'common.loading': 'Loading',
   'common.optional': 'optional',
   'common.close': 'Close',
+  'common.refresh': 'Refresh',
   'common.back': 'Back',
   'common.toStory': 'To the story',
   'common.backArrow': '←',

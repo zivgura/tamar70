@@ -12,6 +12,7 @@ export const he = {
   'common.loading': 'טוען',
   'common.optional': 'רשות',
   'common.close': 'סגירה',
+  'common.refresh': 'רענון',
   'common.back': 'חזרה',
   'common.toStory': 'לסיפור',
   'common.backArrow': '→',
