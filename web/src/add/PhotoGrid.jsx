@@ -1,9 +1,11 @@
 import { MAX_PHOTOS_PER_STORY } from '@tamar70/shared'
+import { useState } from 'react'
 import { errorMessage, rejectMessage } from '../api/messages.js'
 import { ProgressBar } from '../components'
 import { CheckIcon, PlusIcon } from '../components/icons.js'
 import styles from './Add.module.css'
 import { useLang } from '../i18n/i18n.js'
+import { withoutRepeats } from '../upload/uploadPhoto.js'
 
 /** True once the contributor filled in anything about the photo. */
 function hasDetails(photo) {
@@ -43,6 +45,8 @@ function PhotoNote({ photo, sending }) {
  */
 export function PhotoGrid({ photos, onAdd, onOpen, sending = false }) {
   const { t } = useLang()
+  // How many photos of the last pick were already in the list (added once only).
+  const [repeats, setRepeats] = useState(0)
   const room = MAX_PHOTOS_PER_STORY - photos.length
   // Each photo: { key, name, url, caption?, year?, ... }; `url` may be missing for a photo
   // Drive couldn't make a thumbnail for.
@@ -121,13 +125,21 @@ export function PhotoGrid({ photos, onAdd, onOpen, sending = false }) {
               accept="image/*"
               multiple
               onChange={(e) => {
-                onAdd(Array.from(e.target.files).slice(0, room))
+                const picked = Array.from(e.target.files)
+                const fresh = withoutRepeats(picked, photos)
+                setRepeats(picked.length - fresh.length)
+                if (fresh.length) onAdd(fresh.slice(0, room))
                 e.target.value = ''
               }}
             />
           </label>
         )}
       </div>
+      {!sending && repeats > 0 && (
+        <p className={styles.hint} role="status">
+          {repeats === 1 ? t('photo.repeatOne') : t('photo.repeatMany', { count: repeats })}
+        </p>
+      )}
     </>
   )
 }

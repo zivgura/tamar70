@@ -201,6 +201,8 @@ export const he = {
   'photo.addDetails': 'לחצו להוספת פרטים',
   'photo.detailsOf': 'פרטי התמונה {name}',
   'photo.add': 'הוסיפו תמונות',
+  'photo.repeatOne': 'עותק כפול אחד הושמט, כך שכל תמונה מופיעה פעם אחת.',
+  'photo.repeatMany': '{count} עותקים כפולים הושמטו, כך שכל תמונה מופיעה פעם אחת.',
   'photo.dialog': 'פרטי התמונה',
   'photo.name': 'שם התמונה',
   'photo.namePlaceholder': 'למשל: תמר בחוף באילת',

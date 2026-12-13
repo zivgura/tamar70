@@ -40,6 +40,24 @@ export function rejectReason(file) {
 // Files go up in pieces of 8 MB (Drive wants multiples of 256 KB). After a dropped
 // connection the upload asks Drive how much arrived and goes on from there, instead of
 // starting the photo over.
+/** The same photo picked twice has the same name and size. */
+const fileKey = (file) => `${file.name}|${file.size}`
+
+/**
+ * The files of a new pick that aren't already in the list, each once. Some phones hand the
+ * same photo over several times in one pick; sending its copies together made them all fail.
+ * `photos` are the list's entries ({ file } for one chosen on this device).
+ */
+export function withoutRepeats(files, photos = []) {
+  const seen = new Set(photos.filter((p) => p.file).map((p) => fileKey(p.file)))
+  return files.filter((file) => {
+    const key = fileKey(file)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 export const CHUNK_BYTES = 8 * 1024 * 1024
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const RESUME_TRIES = 4

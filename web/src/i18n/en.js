@@ -199,6 +199,8 @@ export const en = {
   'photo.addDetails': 'Tap to add details',
   'photo.detailsOf': 'Details for photo {name}',
   'photo.add': 'Add photos',
+  'photo.repeatOne': 'One repeated copy was left out, so each photo appears once.',
+  'photo.repeatMany': '{count} repeated copies were left out, so each photo appears once.',
   'photo.dialog': 'Photo details',
   'photo.name': 'Name of the photo',
   'photo.namePlaceholder': 'For example: Tamar at the beach in Eilat',

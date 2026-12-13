@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client.js'
-import { photoType, putToDrive, rejectReason, uploadPhoto } from './uploadPhoto.js'
+import { photoType, putToDrive, rejectReason, uploadPhoto, withoutRepeats } from './uploadPhoto.js'
 
 const photo = (name = 'IMG_1.JPG', type = 'image/jpeg', size = 1000) => {
   const f = new File([new Uint8Array(size)], name, { type })
@@ -210,5 +210,23 @@ describe('putToDrive', () => {
     await expect(putToDrive('https://up/5', file, 'image/jpeg', opts(XHR))).rejects.toMatchObject({
       code: 'network',
     })
+  })
+})
+
+describe('withoutRepeats', () => {
+  it('keeps each picked photo once, and skips ones already in the list', () => {
+    const a = photo('1000234985.jpg', 'image/jpeg', 30)
+    const b = photo('1000234487.jpg', 'image/jpeg', 40)
+    const c = photo('1000234524.jpg', 'image/jpeg', 50)
+    const sameAsA = photo('1000234985.jpg', 'image/jpeg', 30)
+    const picked = [a, a, sameAsA, b, b, c]
+    expect(withoutRepeats(picked)).toEqual([a, b, c])
+    expect(withoutRepeats(picked, [{ file: b }, { name: 'from the server' }])).toEqual([a, c])
+  })
+
+  it('keeps two photos that only share a name', () => {
+    const one = photo('IMG_1.JPG', 'image/jpeg', 10)
+    const other = photo('IMG_1.JPG', 'image/jpeg', 11)
+    expect(withoutRepeats([one, other])).toEqual([one, other])
   })
 })
