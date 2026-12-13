@@ -172,6 +172,51 @@ describe('cleanup', () => {
     )
   })
 
+  it("puts each story's given-up uploads in the errors list, saying which arrived later", () => {
+    const t = token()
+    const story = submit('הטיול', t)
+    const start = (filename, bytes) =>
+      ok('media.start', {
+        story_id: story,
+        edit_token: t,
+        origin: 'https://tamar70.web.app',
+        filename,
+        mime: 'image/jpeg',
+        bytes,
+      })
+    // a.jpg's first try was left behind, and a second try of it worked.
+    start('a.jpg', 10)
+    const retry = start('a.jpg', 10)
+    ok('media.finish', {
+      story_id: story,
+      edit_token: t,
+      media_id: retry.media_id,
+      drive_file_id: ctx.drive.browserUpload(retry.upload_url),
+    })
+    // b.jpg never arrived at all.
+    start('b.jpg', 20)
+
+    at('2026-12-02T12:00:00.000Z')
+    expect(cleanUp(ctx, { force: true })).toMatchObject({ failed: 2 })
+    const errors = ctx.db.all('ClientErrors')
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toMatchObject({
+      message: 'Uploads never finished in "הטיול": 2 files, 1 missing, 1 arrived on a later try',
+      path: `/admin/story/${story}`,
+      release: 'server cleanup',
+      count: 1,
+      ts: '2026-12-02T12:00:00.000Z',
+    })
+    expect(errors[0].stack).toContain('a.jpg · image/jpeg')
+    expect(errors[0].stack).toContain('arrived later')
+    expect(errors[0].stack).toMatch(/b\.jpg .* MISSING/)
+
+    // Already failed: the next cleanup doesn't report them again.
+    at('2026-12-03T12:00:00.000Z')
+    cleanUp(ctx, { force: true })
+    expect(ctx.db.all('ClientErrors')).toHaveLength(1)
+  })
+
   it('runs about once a day', () => {
     expect(cleanUp(ctx)).not.toBeNull()
     at('2026-12-01T20:00:00.000Z')

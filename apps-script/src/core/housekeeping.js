@@ -160,6 +160,59 @@ export function sendTestEmail(ctx, adminEmail) {
   return { sent: true, recipients: to }
 }
 
+const sizeText = (bytes) => {
+  const n = Number(bytes) || 0
+  return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`
+}
+
+/**
+ * One ClientErrors row per story whose uploads were given up on. Its details list each file
+ * and say whether the same file did arrive later (a retry that worked, so nothing is missing)
+ * or never did (the photo is really missing from the story).
+ */
+export function failedUploadReports(ctx, stale, media) {
+  const byStory = new Map()
+  for (const m of stale) {
+    if (!byStory.has(m.story_id)) byStory.set(m.story_id, [])
+    byStory.get(m.story_id).push(m)
+  }
+  const stories = new Map(ctx.db.all('Stories').map((s) => [s.id, s]))
+  const now = ctx.now()
+  return [...byStory].map(([storyId, rows]) => {
+    const done = new Set(
+      media
+        .filter((m) => m.story_id === storyId && m.upload_status === UPLOAD_STATUS.DONE)
+        .map((m) => `${m.filename}|${m.bytes}`),
+    )
+    const arrived = rows.filter((m) => done.has(`${m.filename}|${m.bytes}`)).length
+    const missing = rows.length - arrived
+    const title = String(stories.get(storyId)?.title ?? storyId).slice(0, 80)
+    const lines = rows.map((m) =>
+      [
+        m.filename,
+        m.mime,
+        sizeText(m.bytes),
+        `started ${m.uploaded_at}`,
+        done.has(`${m.filename}|${m.bytes}`) ? 'arrived later' : 'MISSING',
+      ].join(' · '),
+    )
+    return {
+      id: `er_${ctx.crypto.randomId(10)}`,
+      ts: now,
+      message:
+        `Uploads never finished in "${title}": ${rows.length} files, ` +
+        `${missing} missing, ${arrived} arrived on a later try`,
+      path: `/admin/story/${storyId}`,
+      stack: lines.join('\n').slice(0, 4000),
+      release: 'server cleanup',
+      user_agent: '',
+      device: '',
+      count: 1,
+      last_seen: now,
+    }
+  })
+}
+
 /**
  * Uploads that never finished: their Media rows are marked failed, and files in the originals
  * folder that no photo points to are moved to the Drive trash. Recent ones are left alone,
@@ -177,6 +230,10 @@ export function cleanUp(ctx, { force = false } = {}) {
   ctx.lock.run(() => {
     for (const m of stale)
       ctx.db.update('Media', 'id', m.id, { upload_status: UPLOAD_STATUS.FAILED })
+    // Each story's given-up uploads also go to the errors list on the admin stats page.
+    for (const report of failedUploadReports(ctx, stale, media)) {
+      ctx.db.insert('ClientErrors', report)
+    }
     writeSetting(ctx.db, SETTING_KEYS.CLEANED_AT, ctx.now())
   })
 
