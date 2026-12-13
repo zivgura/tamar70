@@ -47,6 +47,16 @@ export function savedBootstrap(now = new Date()) {
   return saved
 }
 
+// Whether this device last saw the countdown on. Kept apart from the saved answer, which
+// expires, so the countdown's loading placeholder only shows where the countdown will.
+const COUNTDOWN_KEY = 'showCountdown'
+
+/** True or false as last seen on this device, or null before the first answer. */
+export function lastShowCountdown() {
+  const value = readStored(COUNTDOWN_KEY)
+  return typeof value === 'boolean' ? value : null
+}
+
 export const bootstrapQuery = {
   queryKey: ['bootstrap'],
   queryFn: async () => {
@@ -61,6 +71,7 @@ export const bootstrapQuery = {
       if (!isBootstrap(data)) throw new ApiError('internal', 'The server sent an incomplete answer')
     }
     writeStored(SAVED_KEY, { at: Date.now(), data })
+    writeStored(COUNTDOWN_KEY, data.site.show_countdown !== false)
     return data
   },
 }

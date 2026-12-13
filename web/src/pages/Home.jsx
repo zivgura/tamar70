@@ -2,7 +2,7 @@ import { DEFAULT_CATEGORY_ID, STORY_KIND } from '@tamar70/shared'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCanEdit } from '../add/useMine.js'
-import { findCategory, useBootstrap } from '../api/queries.js'
+import { findCategory, lastShowCountdown, useBootstrap } from '../api/queries.js'
 import {
   Button,
   CornerTile,
@@ -127,7 +127,8 @@ export default function Home() {
               </>
             ) : (
               <>
-                <CountdownSkeleton />
+                {/* Only where the countdown last showed, so a hidden one never flashes. */}
+                {lastShowCountdown() === true && <CountdownSkeleton />}
                 <Skeleton size="md" width="2/3" center />
               </>
             )}
