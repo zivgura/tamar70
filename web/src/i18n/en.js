@@ -28,7 +28,7 @@ export const en = {
   'story.titlePhotos': 'Photos from {name}',
 
   // Home
-  'home.photoAlt': 'A drawing of Tamar smiling, in blue glasses and a pearl necklace',
+  'home.photoAlt': 'Tamar smiling, with curly hair and a green T-shirt',
   'home.photoCaption': 'Tamar',
   'home.revealed':
     'Happy birthday, Tamar! All the stories and photos we collected are open to read now.',

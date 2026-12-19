@@ -28,7 +28,7 @@ export const he = {
   'story.titlePhotos': 'תמונות מ{name}',
 
   // Home
-  'home.photoAlt': 'ציור של תמר מחייכת, במשקפיים כחולים ומחרוזת פנינים',
+  'home.photoAlt': 'תמר מחייכת, עם שיער מתולתל וחולצה ירוקה',
   'home.photoCaption': 'תמר',
   'home.revealed': 'יום הולדת שמח, תמר! כל הסיפורים והתמונות שאספנו פתוחים עכשיו לקריאה.',
   'home.toGallery': 'לכל התמונות',
